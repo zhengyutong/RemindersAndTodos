@@ -1,0 +1,37 @@
+{
+  "menu.title": "Reminders and Todos",
+
+  "tab.reminders": "All Reminders",
+  "tab.todos": "Today's Todos",
+
+  "reminders.add": "New Reminder",
+  "reminders.empty": "No reminders yet",
+  "reminders.limit-reached": "You can only create up to 5 reminders",
+
+  "editor.title-new": "New Reminder",
+  "editor.message": "Message",
+  "editor.year": "Begin Year",
+  "editor.season": "Begin Season",
+  "editor.day": "Begin Day",
+  "editor.interval-checkbox": "Recurring",
+  "editor.interval-days": "Interval (days)",
+  "editor.ok": "OK",
+  "editor.cancel": "Cancel",
+  "editor.error-empty": "Please enter reminder content",
+  "editor.error-year": "Please enter a valid year (1-9999)",
+  "editor.error-day": "Please enter a valid day (1-28)",
+  "editor.error-interval": "Please enter a valid interval (1-112 days)",
+
+  "todos.empty": "No todos for today",
+
+  "date.season.spring": "Spring",
+  "date.season.summer": "Summer",
+  "date.season.fall": "Fall",
+  "date.season.winter": "Winter",
+  "date.format": "Y{{year}} {{season}} {{day}}",
+
+  "interval.once": "Once",
+  "interval.every": "Every {{interval}} days",
+
+  "hud.todo-icon": "Incomplete todos today (Click to view)"
+}

@@ -1,0 +1,11 @@
+{
+  "Name": "Reminders and Todos",
+  "Author": "zhengqiang",
+  "Version": "1.0.0",
+  "Description": "Create reminder entries and automatically generate a daily todo list.",
+  "UniqueID": "zhengqiang.RemindersAndTodos",
+  "EntryDll": "RemindersAndTodos.dll",
+  "MinimumApiVersion": "4.5.0",
+  "Dependencies": [],
+  "UpdateKeys": []
+}

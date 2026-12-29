@@ -1,0 +1,37 @@
+{
+  "menu.title": "提醒与待办",
+
+  "tab.reminders": "全部提醒",
+  "tab.todos": "今日待办",
+
+  "reminders.add": "新建",
+  "reminders.empty": "尚未设置提醒",
+  "reminders.limit-reached": "最多只能创建 5 个提醒条目",
+
+  "editor.title-new": "新建提醒",
+  "editor.message": "提醒内容",
+  "editor.year": "开始年份",
+  "editor.season": "开始季节",
+  "editor.day": "开始日期",
+  "editor.interval-checkbox": "启用周期",
+  "editor.interval-days": "间隔（天）",
+  "editor.ok": "确定",
+  "editor.cancel": "取消",
+  "editor.error-empty": "请输入提醒内容",
+  "editor.error-year": "请输入有效的年份（1-9999）",
+  "editor.error-day": "请输入有效的日期（1-28）",
+  "editor.error-interval": "请输入有效的间隔天数（1-112）",
+
+  "todos.empty": "今日没有待办事项",
+
+  "date.season.spring": "春",
+  "date.season.summer": "夏",
+  "date.season.fall": "秋",
+  "date.season.winter": "冬",
+  "date.format": "第{{year}}年 {{season}} {{day}}日",
+
+  "interval.once": "单次",
+  "interval.every": "每 {{interval}} 天",
+
+  "hud.todo-icon": "今日有未完成的待办（点击查看）"
+}
