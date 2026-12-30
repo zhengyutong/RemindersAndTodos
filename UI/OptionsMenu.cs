@@ -66,8 +66,33 @@ namespace RemindersAndTodos.UI
         protected void UnfocusTextboxes()
         {
             foreach (Row row in _rows)
-                if (row.Element is OptionsTextEntry entry && entry.textBox.Selected)
+            {
+                if (row.Element is not OptionsTextEntry entry)
+                    continue;
+
+                if (entry.textBox.Selected)
                     entry.textBox.Selected = false;
+
+                // TextBox.Selected normally clears this itself, but make sure keyboard input
+                // never remains routed to a text box after it loses focus.
+                if (Game1.keyboardDispatcher.Subscriber == entry.textBox)
+                    Game1.keyboardDispatcher.Subscriber = null;
+            }
+        }
+
+        /// <summary>Whether one of this menu's text boxes currently owns keyboard text input.</summary>
+        private bool HasFocusedTextbox()
+        {
+            foreach (Row row in _rows)
+            {
+                if (row.Element is OptionsTextEntry entry
+                    && (entry.textBox.Selected || Game1.keyboardDispatcher.Subscriber == entry.textBox))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         protected override void cleanupBeforeExit()
@@ -106,11 +131,18 @@ namespace RemindersAndTodos.UI
 
         public override void receiveKeyPress(Keys key)
         {
-            base.receiveKeyPress(key);
-
-            // While a text box is focused the game routes typed characters to it; don't also forward keys to the controls.
-            if (Game1.keyboardDispatcher.Subscriber != null)
+            // The game always sends key presses to the open menu, even while a text box is capturing
+            // text input. Its default menu button includes E, so calling base while the player types
+            // would close the menu as soon as they type "e". While a text box is focused, treat keys
+            // (except Escape, which still cancels the menu) as text input only.
+            if (HasFocusedTextbox())
+            {
+                if (key == Keys.Escape)
+                    base.receiveKeyPress(key);
                 return;
+            }
+
+            base.receiveKeyPress(key);
 
             foreach (Row row in _rows)
                 row.Element.receiveKeyPress(key);
