@@ -10,7 +10,7 @@ namespace RemindersAndTodos
         public const int MaxReminders = 50;
 
         /// <summary>The maximum length of a reminder message.</summary>
-        public const int MaxMessageLength = 30;
+        public const int MaxMessageLength = 50;
 
         private readonly IModHelper helper;
         private readonly IMonitor monitor;

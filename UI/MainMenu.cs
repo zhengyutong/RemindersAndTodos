@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using System.Globalization;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.BellsAndWhistles;
@@ -25,6 +26,14 @@ namespace RemindersAndTodos.UI
         private const int DeleteIconSize = 40;
         private const float DeleteIconScale = 5f;
 
+        // Reserve a little space after the text so it never touches the row's control or the content edge.
+        private const int ListTextRightGap = 8;
+        private const int ReminderTextX = ContentX + 8;
+        private const int TodoTextX = ContentX + 48;
+        private const int ReminderTextWidth = Width - ContentX - DeleteIconSize - ListTextRightGap - ReminderTextX;
+        private const int TodoTextWidth = Width - ContentX - ListTextRightGap - TodoTextX;
+        private const string Ellipsis = "...";
+
         private readonly ReminderStore _store;
         private readonly ITranslationHelper _i18n;
         private readonly Texture2D _deleteTexture;
@@ -42,6 +51,17 @@ namespace RemindersAndTodos.UI
 
         /// <summary>The per-row delete buttons on the reminders tab, paired with their reminder entry.</summary>
         private readonly List<(ReminderEntry Entry, ClickableTextureComponent Button)> _deleteButtons = new();
+
+        /// <summary>The measured, truncated text for each row on the current page.</summary>
+        private readonly List<DisplayRow> _visibleRows = new();
+
+        private sealed class DisplayRow
+        {
+            public string Message { get; init; } = "";
+            public string Summary { get; init; } = "";
+            public string? TooltipText { get; init; }
+            public Rectangle TextArea { get; init; }
+        }
 
         public MainMenu(ReminderStore store, ITranslationHelper i18n, Texture2D deleteTexture, Action openEditor, bool startOnTodos = false)
             : base(Width, Height)
@@ -79,6 +99,7 @@ namespace RemindersAndTodos.UI
             ClearRows();
             _items.Clear();
             _deleteButtons.Clear();
+            _visibleRows.Clear();
 
             if (_remindersTab)
                 _items.AddRange(_store.Reminders);
@@ -97,12 +118,58 @@ namespace RemindersAndTodos.UI
                 int rowY = yPositionOnScreen + ListTop + (i - first) * RowHeight;
 
                 if (_items[i] is ReminderEntry entry)
+                {
                     AddReminderRow(entry, rowY);
+                    AddDisplayRow(entry.Message, BuildSummary(entry), ReminderTextX, ReminderTextWidth, rowY);
+                }
                 else if (_items[i] is TodoItem todo)
+                {
                     AddTodoRow(todo, rowY);
+                    AddDisplayRow(todo.Reminder.Message, BuildSummary(todo.Reminder), TodoTextX, TodoTextWidth, rowY);
+                }
             }
 
             UpdateArrows();
+        }
+
+        /// <summary>Measure a row's text once and keep its hover rectangle for the truncated case.</summary>
+        private void AddDisplayRow(string message, string summary, int textXOffset, int textWidth, int rowY)
+        {
+            string displayMessage = FitText(message, Game1.dialogueFont, textWidth, out bool messageTruncated);
+            string displaySummary = FitText(summary, Game1.smallFont, textWidth, out bool summaryTruncated);
+
+            _visibleRows.Add(new DisplayRow
+            {
+                Message = displayMessage,
+                Summary = displaySummary,
+                TooltipText = messageTruncated || summaryTruncated ? $"{message}\n{summary}" : null,
+                TextArea = new Rectangle(xPositionOnScreen + textXOffset, rowY, textWidth, RowHeight)
+            });
+        }
+
+        /// <summary>Fit text into one line, replacing the end with an ellipsis when it is too wide.</summary>
+        private static string FitText(string text, SpriteFont font, int maxWidth, out bool truncated)
+        {
+            // The list is single-line, so treat any stored line breaks as spaces before measuring.
+            text = text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
+            if (font.MeasureString(text).X <= maxWidth)
+            {
+                truncated = false;
+                return text;
+            }
+
+            truncated = true;
+            int[] starts = StringInfo.ParseCombiningCharacters(text);
+            for (int count = starts.Length - 1; count >= 0; count--)
+            {
+                string prefix = text.Substring(0, starts[count]).TrimEnd();
+                string candidate = prefix + Ellipsis;
+                if (font.MeasureString(candidate).X <= maxWidth)
+                    return candidate;
+            }
+
+            // The reserved row width always fits the ellipsis; keep a safe fallback for very narrow text areas.
+            return font.MeasureString(Ellipsis).X <= maxWidth ? Ellipsis : string.Empty;
         }
 
         /// <summary>Show the arrows that lead to another page; hide both when there is only one page.</summary>
@@ -224,6 +291,7 @@ namespace RemindersAndTodos.UI
             DrawPageArrows(b);
 
             base.draw(b);
+            DrawRowTooltips(b);
         }
 
         /// <summary>Draw the done, incomplete and total todo counts at the top-right of the todos tab.</summary>
@@ -270,27 +338,42 @@ namespace RemindersAndTodos.UI
             for (int i = first; i < last; i++)
             {
                 int rowY = yPositionOnScreen + ListTop + (i - first) * RowHeight;
+                DisplayRow display = _visibleRows[i - first];
 
-                if (_items[i] is ReminderEntry reminder)
-                    DrawReminderText(b, reminder, rowY);
+                if (_items[i] is ReminderEntry)
+                    DrawReminderText(b, display, rowY);
                 else if (_items[i] is TodoItem todo)
-                    DrawTodoText(b, todo, rowY);
+                    DrawTodoText(b, todo, display, rowY);
             }
         }
 
-        private void DrawReminderText(SpriteBatch b, ReminderEntry reminder, int rowY)
+        private void DrawReminderText(SpriteBatch b, DisplayRow display, int rowY)
         {
-            int textX = xPositionOnScreen + ContentX + 8;
-            Utility.drawTextWithShadow(b, reminder.Message, Game1.dialogueFont, new Vector2(textX, rowY + 10), Game1.textColor);
-            Utility.drawTextWithShadow(b, BuildSummary(reminder), Game1.smallFont, new Vector2(textX, rowY + 44), Game1.textColor * 0.6f);
+            int textX = xPositionOnScreen + ReminderTextX;
+            Utility.drawTextWithShadow(b, display.Message, Game1.dialogueFont, new Vector2(textX, rowY + 10), Game1.textColor);
+            Utility.drawTextWithShadow(b, display.Summary, Game1.smallFont, new Vector2(textX, rowY + 44), Game1.textColor * 0.6f);
         }
 
-        private void DrawTodoText(SpriteBatch b, TodoItem todo, int rowY)
+        private void DrawTodoText(SpriteBatch b, TodoItem todo, DisplayRow display, int rowY)
         {
-            int textX = xPositionOnScreen + ContentX + 48;
+            int textX = xPositionOnScreen + TodoTextX;
             Color color = todo.Done ? Game1.textColor * 0.5f : Game1.textColor;
-            Utility.drawTextWithShadow(b, todo.Reminder.Message, Game1.dialogueFont, new Vector2(textX, rowY + 18), color);
-            Utility.drawTextWithShadow(b, BuildSummary(todo.Reminder), Game1.smallFont, new Vector2(textX, rowY + 52), Game1.textColor * 0.6f);
+            Utility.drawTextWithShadow(b, display.Message, Game1.dialogueFont, new Vector2(textX, rowY + 18), color);
+            Utility.drawTextWithShadow(b, display.Summary, Game1.smallFont, new Vector2(textX, rowY + 52), Game1.textColor * 0.6f);
+        }
+
+        /// <summary>Show the complete message and summary when either part is truncated in the list.</summary>
+        private void DrawRowTooltips(SpriteBatch b)
+        {
+            Point mouse = new(Game1.getMouseX(), Game1.getMouseY());
+            foreach (DisplayRow row in _visibleRows)
+            {
+                if (row.TooltipText == null || !row.TextArea.Contains(mouse))
+                    continue;
+
+                IClickableMenu.drawHoverText(b, row.TooltipText, Game1.smallFont);
+                break;
+            }
         }
 
         /// <summary>Build the localized "date · interval" summary shown under a reminder's content.</summary>
