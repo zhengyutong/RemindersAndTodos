@@ -216,11 +216,29 @@ namespace RemindersAndTodos.UI
             string title = _i18n.Get("menu.title").ToString();
             SpriteText.drawStringWithScrollCenteredAt(b, title, xPositionOnScreen + width / 2, yPositionOnScreen + 16);
 
+            if (!_remindersTab)
+                DrawTodoSummary(b);
+
             DrawListText(b);
             DrawDeleteButtons(b);
             DrawPageArrows(b);
 
             base.draw(b);
+        }
+
+        /// <summary>Draw the done, incomplete and total todo counts at the top-right of the todos tab.</summary>
+        private void DrawTodoSummary(SpriteBatch b)
+        {
+            int done = _store.TodayTodos.Count(todo => todo.Done);
+            int total = _store.TodayTodos.Count;
+            string summary = _i18n.Get("todos.summary", new { done, undone = total - done, total }).ToString();
+            Vector2 size = Game1.smallFont.MeasureString(summary);
+            Utility.drawTextWithShadow(
+                b,
+                summary,
+                Game1.smallFont,
+                new Vector2(xPositionOnScreen + width - ContentX - size.X, yPositionOnScreen + TabY),
+                Game1.textColor);
         }
 
         private void DrawPageArrows(SpriteBatch b)

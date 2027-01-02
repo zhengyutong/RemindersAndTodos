@@ -23,6 +23,7 @@
   "editor.error-interval": "Please enter a valid interval (1-112 days)",
 
   "todos.empty": "No todos for today",
+  "todos.summary": "Done {{done}} · Incomplete {{undone}} · Total {{total}}",
 
   "date.season.spring": "Spring",
   "date.season.summer": "Summer",
