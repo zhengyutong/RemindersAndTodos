@@ -67,7 +67,7 @@ namespace RemindersAndTodos
             if (index >= 0)
                 Reminders[index] = entry;
             else
-                Reminders.Add(entry);
+                Reminders.Insert(0, entry);
         }
 
         /// <summary>Remove the entry with the given id.</summary>
