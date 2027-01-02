@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using RemindersAndTodos.Integrations;
 using RemindersAndTodos.UI;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -11,6 +12,9 @@ namespace RemindersAndTodos
     /// <summary>The mod entry point.</summary>
     public class ModEntry : Mod
     {
+        /// <summary>The unique ID of the optional Generic Mod Config Menu mod.</summary>
+        private const string GenericModConfigMenuId = "spacechase0.GenericModConfigMenu";
+
         /// <summary>The HUD icon width</summary>
         private const int HudIconWidth = 13 * 4;
 
@@ -37,6 +41,29 @@ namespace RemindersAndTodos
             helper.Events.GameLoop.Saving += OnSaving;
             helper.Events.Display.RenderingHud += OnRenderingHud;
             helper.Events.Display.RenderedHud += OnRenderedHud;
+            helper.Events.GameLoop.GameLaunched += OnGameLaunched;
+        }
+
+        /// <summary>Register the config UI with Generic Mod Config Menu when it is installed.</summary>
+        private void OnGameLaunched(object? sender, GameLaunchedEventArgs e)
+        {
+            if (!Helper.ModRegistry.IsLoaded(GenericModConfigMenuId))
+                return;
+
+            IGenericModConfigMenuApi? configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>(GenericModConfigMenuId);
+            if (configMenu == null)
+                return;
+
+            configMenu.Register(
+                mod: ModManifest,
+                reset: () => this.config = new ModConfig(),
+                save: () => this.Helper.WriteConfig(this.config));
+            configMenu.AddKeybind(
+                mod: ModManifest,
+                getValue: () => this.config.OpenMenuButton,
+                setValue: value => this.config.OpenMenuButton = value,
+                name: () => this.Helper.Translation.Get("config.open-menu-button").ToString(),
+                tooltip: () => this.Helper.Translation.Get("config.open-menu-button-tooltip").ToString());
         }
 
         /// <summary>Open the mod window when the configured key is pressed.</summary>

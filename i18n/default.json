@@ -36,5 +36,8 @@
   "interval.daily": "Everyday",
   "interval.every": "Every {{interval}} days",
 
-  "hud.todo-icon": "Incomplete todos today (Click to view)"
+  "hud.todo-icon": "Incomplete todos today (Click to view)",
+
+  "config.open-menu-button": "Open menu key",
+  "config.open-menu-button-tooltip": "The key that opens the Reminders and Todos window."
 }

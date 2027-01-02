@@ -36,5 +36,8 @@
   "interval.daily": "每天",
   "interval.every": "每 {{interval}} 天",
 
-  "hud.todo-icon": "今日有未完成的待办（点击查看）"
+  "hud.todo-icon": "今日有未完成的待办（点击查看）",
+
+  "config.open-menu-button": "打开菜单按键",
+  "config.open-menu-button-tooltip": "打开提醒与待办窗口的快捷键。"
 }
