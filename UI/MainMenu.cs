@@ -19,6 +19,7 @@ namespace RemindersAndTodos.UI
         private const int ListTop = 176;
         private const int ListBottom = 576;
         private const int RowHeight = 76;
+        private const int PageSize = 5;
 
         // The delete icon is an 8x8 pixel-art texture rendered at 5x (40px), which fits comfortably in a row.
         private const int DeleteIconSize = 40;
@@ -28,8 +29,13 @@ namespace RemindersAndTodos.UI
         private readonly ITranslationHelper _i18n;
         private readonly Texture2D _deleteTexture;
         private readonly Action _openEditor;
+        private readonly ClickableTextureComponent _upArrow;
+        private readonly ClickableTextureComponent _downArrow;
 
         private bool _remindersTab = true;
+
+        /// <summary>The zero-based index of the page currently shown.</summary>
+        private int _currentPage;
 
         /// <summary>The items shown by the active tab: <see cref="ReminderEntry"/> or <see cref="TodoItem"/>.</summary>
         private readonly List<object> _items = new();
@@ -46,8 +52,26 @@ namespace RemindersAndTodos.UI
             _openEditor = openEditor;
             _remindersTab = !startOnTodos;
 
+            // Page arrows sit just outside the right edge of the window, like the game's own list arrows.
+            _upArrow = new ClickableTextureComponent(
+                new Rectangle(xPositionOnScreen + width + 16, yPositionOnScreen + 64, 44, 48),
+                Game1.mouseCursors,
+                new Rectangle(421, 459, 11, 12),
+                4f);
+            _downArrow = new ClickableTextureComponent(
+                new Rectangle(xPositionOnScreen + width + 16, yPositionOnScreen + height - 64, 44, 48),
+                Game1.mouseCursors,
+                new Rectangle(421, 472, 11, 12),
+                4f);
+
             Rebuild();
         }
+
+        /// <summary>The total number of pages; an empty list still has one (empty) page.</summary>
+        private int PageCount => Math.Max(1, (_items.Count + PageSize - 1) / PageSize);
+
+        /// <summary>The index in <see cref="_items"/> of the first item on the current page.</summary>
+        private int FirstItemIndex => _currentPage * PageSize;
 
         /// <summary>Rebuild the controls after the active tab or the underlying data changes.</summary>
         private void Rebuild()
@@ -56,18 +80,36 @@ namespace RemindersAndTodos.UI
             _items.Clear();
             _deleteButtons.Clear();
 
+            if (_remindersTab)
+                _items.AddRange(_store.Reminders);
+            else
+                _items.AddRange(_store.TodayTodos);
+
+            // Keep the current page valid, e.g. after deleting the last item on the final page.
+            _currentPage = Math.Clamp(_currentPage, 0, PageCount - 1);
+
             AddTabs();
 
-            if (_remindersTab)
+            int first = FirstItemIndex;
+            int last = Math.Min(_items.Count, first + PageSize);
+            for (int i = first; i < last; i++)
             {
-                foreach (ReminderEntry entry in _store.Reminders)
-                    AddReminderRow(entry);
+                int rowY = yPositionOnScreen + ListTop + (i - first) * RowHeight;
+
+                if (_items[i] is ReminderEntry entry)
+                    AddReminderRow(entry, rowY);
+                else if (_items[i] is TodoItem todo)
+                    AddTodoRow(todo, rowY);
             }
-            else
-            {
-                foreach (TodoItem todo in _store.TodayTodos)
-                    AddTodoRow(todo);
-            }
+
+            UpdateArrows();
+        }
+
+        /// <summary>Show the arrows that lead to another page; hide both when there is only one page.</summary>
+        private void UpdateArrows()
+        {
+            _upArrow.visible = _currentPage > 0;
+            _downArrow.visible = _currentPage < PageCount - 1;
         }
 
         private void AddTabs()
@@ -88,10 +130,8 @@ namespace RemindersAndTodos.UI
             }
         }
 
-        private void AddReminderRow(ReminderEntry entry)
+        private void AddReminderRow(ReminderEntry entry, int rowY)
         {
-            _items.Add(entry);
-            int rowY = yPositionOnScreen + ListTop + (_items.Count - 1) * RowHeight;
             int contentRight = xPositionOnScreen + width - ContentX;
 
             ClickableTextureComponent delete = new(
@@ -102,10 +142,8 @@ namespace RemindersAndTodos.UI
             _deleteButtons.Add((entry, delete));
         }
 
-        private void AddTodoRow(TodoItem todo)
+        private void AddTodoRow(TodoItem todo, int rowY)
         {
-            _items.Add(todo);
-            int rowY = yPositionOnScreen + ListTop + (_items.Count - 1) * RowHeight;
             Add(new TodoCheckbox(todo), new Point(xPositionOnScreen + ContentX, rowY + 24));
         }
 
@@ -122,6 +160,18 @@ namespace RemindersAndTodos.UI
                 return;
 
             _remindersTab = reminders;
+            _currentPage = 0;
+            Rebuild();
+        }
+
+        private void ChangePage(int delta)
+        {
+            int page = _currentPage + delta;
+            if (page < 0 || page >= PageCount)
+                return;
+
+            _currentPage = page;
+            Game1.playSound("smallSelect");
             Rebuild();
         }
 
@@ -135,6 +185,18 @@ namespace RemindersAndTodos.UI
         public override void receiveLeftClick(int x, int y, bool playSound = true)
         {
             base.receiveLeftClick(x, y, playSound);
+
+            if (_upArrow.visible && _upArrow.containsPoint(x, y))
+            {
+                ChangePage(-1);
+                return;
+            }
+
+            if (_downArrow.visible && _downArrow.containsPoint(x, y))
+            {
+                ChangePage(1);
+                return;
+            }
 
             foreach ((ReminderEntry entry, ClickableTextureComponent button) in _deleteButtons)
             {
@@ -156,8 +218,17 @@ namespace RemindersAndTodos.UI
 
             DrawListText(b);
             DrawDeleteButtons(b);
+            DrawPageArrows(b);
 
             base.draw(b);
+        }
+
+        private void DrawPageArrows(SpriteBatch b)
+        {
+            if (_upArrow.visible)
+                _upArrow.draw(b);
+            if (_downArrow.visible)
+                _downArrow.draw(b);
         }
 
         private void DrawDeleteButtons(SpriteBatch b)
@@ -176,9 +247,11 @@ namespace RemindersAndTodos.UI
                 return;
             }
 
-            for (int i = 0; i < _items.Count; i++)
+            int first = FirstItemIndex;
+            int last = Math.Min(_items.Count, first + PageSize);
+            for (int i = first; i < last; i++)
             {
-                int rowY = yPositionOnScreen + ListTop + i * RowHeight;
+                int rowY = yPositionOnScreen + ListTop + (i - first) * RowHeight;
 
                 if (_items[i] is ReminderEntry reminder)
                     DrawReminderText(b, reminder, rowY);

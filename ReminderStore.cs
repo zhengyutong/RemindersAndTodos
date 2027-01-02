@@ -7,7 +7,7 @@ namespace RemindersAndTodos
     internal class ReminderStore
     {
         /// <summary>The maximum number of reminder entries a player may have.</summary>
-        public const int MaxReminders = 5;
+        public const int MaxReminders = 50;
 
         /// <summary>The maximum length of a reminder message.</summary>
         public const int MaxMessageLength = 30;

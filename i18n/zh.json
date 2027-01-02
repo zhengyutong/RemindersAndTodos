@@ -6,7 +6,7 @@
 
   "reminders.add": "新建",
   "reminders.empty": "尚未设置提醒",
-  "reminders.limit-reached": "最多只能创建 5 个提醒条目",
+  "reminders.limit-reached": "最多只能创建 50 个提醒条目",
 
   "editor.title-new": "新建提醒",
   "editor.message": "提醒内容",
