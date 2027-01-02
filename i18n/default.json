@@ -28,9 +28,11 @@
   "date.season.summer": "Summer",
   "date.season.fall": "Fall",
   "date.season.winter": "Winter",
-  "date.format": "Y{{year}} {{season}} {{day}}",
+  "date.since": "Since",
+  "date.format": "Year {{year}} {{season}} {{day}}",
 
   "interval.once": "Once",
+  "interval.daily": "Everyday",
   "interval.every": "Every {{interval}} days",
 
   "hud.todo-icon": "Incomplete todos today (Click to view)"

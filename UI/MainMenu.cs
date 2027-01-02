@@ -278,13 +278,24 @@ namespace RemindersAndTodos.UI
         /// <summary>Build the localized "date · interval" summary shown under a reminder's content.</summary>
         private string BuildSummary(ReminderEntry entry)
         {
+            string since = _i18n.Get("date.since").ToString();
             string seasonName = _i18n.Get($"date.season.{entry.Season}").ToString();
             string date = _i18n.Get("date.format", new { year = entry.Year, season = seasonName, day = entry.Day }).ToString();
-            string interval = entry.IntervalDays is int days
-                ? _i18n.Get("interval.every", new { interval = days }).ToString()
-                : _i18n.Get("interval.once").ToString();
+            string interval = BuildIntervalText(entry.IntervalDays);
 
-            return $"{date} · {interval}";
+            return $"{since} {date} · {interval}";
+        }
+
+        /// <summary>Build the localized interval text: "Once" when null, "Everyday" for 1 day, otherwise "Every N days".</summary>
+        private string BuildIntervalText(int? days)
+        {
+            if (days is not int intervalDays)
+                return _i18n.Get("interval.once").ToString();
+
+            if (intervalDays == 1)
+                return _i18n.Get("interval.daily").ToString();
+
+            return _i18n.Get("interval.every", new { interval = intervalDays }).ToString();
         }
 
         /// <summary>A checkbox that writes its "done" state through to the underlying todo.</summary>

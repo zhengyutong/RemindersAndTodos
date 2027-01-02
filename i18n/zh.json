@@ -28,9 +28,11 @@
   "date.season.summer": "夏",
   "date.season.fall": "秋",
   "date.season.winter": "冬",
+  "date.since": "开始于",
   "date.format": "第{{year}}年 {{season}} {{day}}日",
 
   "interval.once": "单次",
+  "interval.daily": "每天",
   "interval.every": "每 {{interval}} 天",
 
   "hud.todo-icon": "今日有未完成的待办（点击查看）"
