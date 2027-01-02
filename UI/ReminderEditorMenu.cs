@@ -30,6 +30,9 @@ namespace RemindersAndTodos.UI
         private OptionsCheckbox _recurringCheckbox = null!;
         private OptionsTextEntry _intervalEntry = null!;
 
+        private ClickableTextureComponent _okButton = null!;
+        private ClickableTextureComponent _cancelButton = null!;
+
         private string? _error;
         private bool _completed;
 
@@ -80,11 +83,13 @@ namespace RemindersAndTodos.UI
             _intervalEntry = MakeTextEntry("editor.interval-days", 120, numbersOnly: true, 3, interval.ToString());
             Add(_intervalEntry, new Point(xPositionOnScreen + ContentX, yPositionOnScreen + y));
 
+            // Use the game's own OK/cancel sprites (Cursors.png tiles 46 and 47), laid out like the
+            // vanilla confirmation dialog: OK on the left, cancel on the right.
             int contentRight = xPositionOnScreen + Width - ContentX;
-            ActionButton ok = MakeButton("editor.ok", Confirm);
-            ActionButton cancel = MakeButton("editor.cancel", () => Complete(null));
-            Add(ok, new Point(contentRight - ok.bounds.Width, yPositionOnScreen + ButtonY));
-            Add(cancel, new Point(contentRight - ok.bounds.Width - 16 - cancel.bounds.Width, yPositionOnScreen + ButtonY));
+            _cancelButton = MakeSpriteButton("editor.cancel", 47);
+            _okButton = MakeSpriteButton("editor.ok", 46);
+            _cancelButton.bounds = new Rectangle(contentRight - _cancelButton.bounds.Width, yPositionOnScreen + ButtonY, _cancelButton.bounds.Width, _cancelButton.bounds.Height);
+            _okButton.bounds = new Rectangle(_cancelButton.bounds.X - _okButton.bounds.Width - 8, yPositionOnScreen + ButtonY, _okButton.bounds.Width, _okButton.bounds.Height);
         }
 
         private OptionsTextEntry MakeTextEntry(string labelKey, int width, bool numbersOnly, int maxLength, string initial)
@@ -99,11 +104,17 @@ namespace RemindersAndTodos.UI
             return entry;
         }
 
-        private ActionButton MakeButton(string labelKey, Action onClick)
+        /// <summary>Create a 64x64 button drawn from one of the game's standard cursor-sheet tiles.</summary>
+        private ClickableTextureComponent MakeSpriteButton(string labelKey, int tileIndex)
         {
-            ActionButton button = new(_i18n.Get(labelKey).ToString(), onClick);
-            button.bounds = new Rectangle(0, 0, button.bounds.Width, button.bounds.Height);
-            return button;
+            return new ClickableTextureComponent(
+                _i18n.Get(labelKey).ToString(),
+                new Rectangle(0, 0, 64, 64),
+                "",
+                _i18n.Get(labelKey).ToString(),
+                Game1.mouseCursors,
+                Game1.getSourceRectForStandardTileSheet(Game1.mouseCursors, tileIndex),
+                1f);
         }
 
         private void Confirm()
@@ -184,6 +195,30 @@ namespace RemindersAndTodos.UI
             return index >= 0 ? index : 0;
         }
 
+        public override void performHoverAction(int x, int y)
+        {
+            base.performHoverAction(x, y);
+
+            _okButton.tryHover(x, y, 0.2f);
+            _cancelButton.tryHover(x, y, 0.2f);
+        }
+
+        public override void receiveLeftClick(int x, int y, bool playSound = true)
+        {
+            base.receiveLeftClick(x, y, playSound);
+
+            if (_okButton.containsPoint(x, y))
+            {
+                Game1.playSound("smallSelect");
+                Confirm();
+            }
+            else if (_cancelButton.containsPoint(x, y))
+            {
+                Game1.playSound("bigDeSelect");
+                Complete(null);
+            }
+        }
+
         public override void draw(SpriteBatch b)
         {
             b.Draw(Game1.fadeToBlackRect, Game1.graphics.GraphicsDevice.Viewport.Bounds, Color.Black * 0.75f);
@@ -197,6 +232,9 @@ namespace RemindersAndTodos.UI
 
             // Keep the interval field's visual state in sync with the recurring checkbox (it has no change callback).
             _intervalEntry.greyedOut = !_recurringCheckbox.isChecked;
+
+            _okButton.draw(b);
+            _cancelButton.draw(b);
 
             base.draw(b);
         }
