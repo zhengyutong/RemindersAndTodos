@@ -22,7 +22,7 @@ namespace RemindersAndTodos.UI
         private sealed class Row
         {
             public OptionsElement Element { get; init; } = null!;
-            public Point Origin { get; init; }
+            public Point Origin { get; set; }
         }
 
         private readonly List<Row> _rows = new();
@@ -39,6 +39,31 @@ namespace RemindersAndTodos.UI
 
         /// <summary>Remove every registered control.</summary>
         protected void ClearRows() => _rows.Clear();
+
+        /// <summary>Re-center the window and move its controls when the game window is resized.</summary>
+        public override void gameWindowSizeChanged(Rectangle oldBounds, Rectangle newBounds)
+        {
+            Vector2 topLeft = Utility.getTopLeftPositionForCenteringOnScreen(width, height);
+            int offsetX = (int)topLeft.X - xPositionOnScreen;
+            int offsetY = (int)topLeft.Y - yPositionOnScreen;
+
+            base.gameWindowSizeChanged(oldBounds, newBounds);
+            xPositionOnScreen = (int)topLeft.X;
+            yPositionOnScreen = (int)topLeft.Y;
+
+            // Row origins are screen coordinates captured when the control was added. Shift them with the
+            // window so drawing and mouse hit-testing stay aligned after a resize.
+            foreach (Row row in _rows)
+                row.Origin = new Point(row.Origin.X + offsetX, row.Origin.Y + offsetY);
+
+            initializeUpperRightCloseButton();
+            OnWindowSizeChanged();
+        }
+
+        /// <summary>Update any layout state a derived menu keeps outside of <see cref="Add"/>.</summary>
+        protected virtual void OnWindowSizeChanged()
+        {
+        }
 
         /// <summary>
         /// Register a control. <paramref name="origin"/> is the screen-space top-left of the control's slot; the

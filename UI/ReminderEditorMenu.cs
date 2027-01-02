@@ -85,11 +85,24 @@ namespace RemindersAndTodos.UI
 
             // Use the game's own OK/cancel sprites (Cursors.png tiles 46 and 47), laid out like the
             // vanilla confirmation dialog: OK on the left, cancel on the right.
-            int contentRight = xPositionOnScreen + Width - ContentX;
             _cancelButton = MakeSpriteButton("editor.cancel", 47);
             _okButton = MakeSpriteButton("editor.ok", 46);
+            LayoutActionButtons();
+        }
+
+        /// <summary>Keep the OK/cancel sprites anchored to the bottom-right corner of the form.</summary>
+        private void LayoutActionButtons()
+        {
+            int contentRight = xPositionOnScreen + Width - ContentX;
             _cancelButton.bounds = new Rectangle(contentRight - _cancelButton.bounds.Width, yPositionOnScreen + ButtonY, _cancelButton.bounds.Width, _cancelButton.bounds.Height);
             _okButton.bounds = new Rectangle(_cancelButton.bounds.X - _okButton.bounds.Width - 8, yPositionOnScreen + ButtonY, _okButton.bounds.Width, _okButton.bounds.Height);
+        }
+
+        protected override void OnWindowSizeChanged()
+        {
+            // The shared rows are moved by the base menu. Do not rebuild the form here: that would
+            // discard the text already entered and detach the focused text box.
+            LayoutActionButtons();
         }
 
         private OptionsTextEntry MakeTextEntry(string labelKey, int width, bool numbersOnly, int maxLength, string initial)

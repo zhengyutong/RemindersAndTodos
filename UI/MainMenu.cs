@@ -175,8 +175,17 @@ namespace RemindersAndTodos.UI
         /// <summary>Show the arrows that lead to another page; hide both when there is only one page.</summary>
         private void UpdateArrows()
         {
+            _upArrow.bounds = new Rectangle(xPositionOnScreen + width + 16, yPositionOnScreen + 64, 44, 48);
+            _downArrow.bounds = new Rectangle(xPositionOnScreen + width + 16, yPositionOnScreen + height - 64, 44, 48);
             _upArrow.visible = _currentPage > 0;
             _downArrow.visible = _currentPage < PageCount - 1;
+        }
+
+        protected override void OnWindowSizeChanged()
+        {
+            // Rows, buttons, text tooltips and page arrows are all derived from the window position and the
+            // stored lists, so rebuild them instead of moving each piece by hand.
+            Rebuild();
         }
 
         private void AddTabs()
